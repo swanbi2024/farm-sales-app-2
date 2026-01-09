@@ -1,47 +1,60 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
-  View,
+  Pressable,
+  StyleSheet,
   Text,
   TextInput,
-  StyleSheet,
-  Pressable,
+  View,
 } from "react-native";
-import { useEffect, useState } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
-
+import { authFetch } from "../../../../lib/authFetch";
 const API_BASE_URL =
-  "https://8b0hacn560.execute-api.us-east-1.amazonaws.com/prod";
+  "https://9bi9x46wyl.execute-api.us-east-1.amazonaws.com/prod";
 
 export default function EditFarmScreen() {
-  const { farmId } = useLocalSearchParams<{ farmId: string }>();
+  const { farmId } = useLocalSearchParams();
   const router = useRouter();
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  // Load existing farm
   useEffect(() => {
-    if (!farmId) return;
-
     const fetchFarm = async () => {
-      const response = await fetch(
-        `${API_BASE_URL}/farms/${farmId}`
-      );
-      const data = await response.json();
-
-      setName(data.name || "");
-      setAddress(data.address || "");
-      setPhone(data.phone || "");
-      setLoading(false);
+      try {
+        const res = await authFetch(
+          `${API_BASE_URL}/farms/${farmId}/dashboard`
+        );
+        const data = await res.json();
+        setName(data.name);
+        setAddress(data.address);
+        setPhone(data.phone);
+      } catch (err) {
+        console.error(err);
+        setError("Failed to load farm");
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchFarm();
   }, [farmId]);
 
   const handleSave = async () => {
+    setError("");
+
+    if (!name || !address || !phone) {
+      setError("All fields are required");
+      return;
+    }
+
     try {
-      const response = await fetch(
+      setSaving(true);
+
+      const res = await authFetch(
         `${API_BASE_URL}/farms/${farmId}`,
         {
           method: "PUT",
@@ -56,60 +69,68 @@ export default function EditFarmScreen() {
         }
       );
 
-      if (!response.ok) {
+      if (!res.ok) {
         throw new Error("Update failed");
       }
 
-      router.replace(`/farms/${farmId}`);
+      router.replace(`/farms/${farmId}/dashboard`);
     } catch (err) {
-      alert("Failed to update farm");
+      console.error(err);
+      setError("Failed to update farm");
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <Text>Loading...</Text>
-      </View>
-    );
-  }
+  if (loading) return <Text>Loading...</Text>;
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Edit Farm</Text>
 
-      <Text>Name</Text>
       <TextInput
         style={styles.input}
         value={name}
         onChangeText={setName}
+        placeholder="Farm Name"
       />
 
-      <Text>Address</Text>
       <TextInput
         style={styles.input}
         value={address}
         onChangeText={setAddress}
+        placeholder="Address"
       />
 
-      <Text>Phone</Text>
       <TextInput
         style={styles.input}
         value={phone}
         onChangeText={setPhone}
+        placeholder="Phone"
+        keyboardType="phone-pad"
       />
 
-      <Pressable onPress={handleSave}>
-        <Text style={styles.saveText}>Save Changes</Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Pressable
+        style={styles.saveButton}
+        onPress={handleSave}
+        disabled={saving}
+      >
+        <Text style={styles.saveText}>
+          {saving ? "Saving..." : "Save Changes"}
+        </Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20 },
+  container: {
+    padding: 20,
+  },
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "bold",
     marginBottom: 20,
   },
@@ -117,12 +138,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ccc",
     padding: 10,
-    marginBottom: 15,
-    borderRadius: 5,
+    borderRadius: 6,
+    marginBottom: 14,
+  },
+  saveButton: {
+    backgroundColor: "#4a90e2",
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: "center",
   },
   saveText: {
-    color: "green",
-    fontSize: 18,
+    color: "#fff",
     fontWeight: "600",
+    fontSize: 16,
+  },
+  error: {
+    color: "red",
+    marginBottom: 10,
   },
 });

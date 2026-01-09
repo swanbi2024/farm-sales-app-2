@@ -1,16 +1,13 @@
 import { Stack } from "expo-router";
+import AppHeader from "../../../components/AppHeader";
 
 export default function FarmsLayout() {
   return (
-    <Stack>
-      <Stack.Screen
-        name="index"
-        options={{ title: "My Farms" }}
-      />
-      <Stack.Screen
-        name="[id]"
-        options={{ title: "Farm Detail" }}
-      />
-    </Stack>
+    <Stack
+      screenOptions={{
+        headerShown: true,           // ✅ REQUIRED
+        header: () => <AppHeader title="Farms" />, // ✅ REQUIRED
+      }}
+    />
   );
 }

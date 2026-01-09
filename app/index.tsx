@@ -2,6 +2,8 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Button,
+  Image,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -23,13 +25,11 @@ export default function LoginScreen() {
     try {
       const result = await login(email, password);
 
-      // ✅ User is fully signed in
       if (result.isSignedIn) {
         router.replace("/farms");
         return;
       }
 
-      // 🔐 User must change temporary password
       if (
         result.nextStep?.signInStep ===
         "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD"
@@ -38,17 +38,24 @@ export default function LoginScreen() {
         return;
       }
 
-      // Any other Cognito step
       setError("Additional authentication step required.");
-    } catch (err) {
-      setError("Invalid email or password");
+    } catch (err: any) {
+      console.error("LOGIN ERROR:", err);
+      setError(err?.message || "Login failed");
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Farm Sales Login</Text>
-
+      {/* Logo */}
+      <Image
+        source={require("../assets/images/stgenetic.png")}
+        style={styles.logo}
+        resizeMode="contain"
+      />
+    
+     <Text style={styles.title}>Welcome</Text>
+  
       <TextInput
         placeholder="Email"
         placeholderTextColor="#888"
@@ -77,6 +84,10 @@ export default function LoginScreen() {
         </Text>
       </View>
 
+      <Pressable onPress={() => router.push("/forgot-password")}>
+        <Text style={styles.forgot}>Forgot password?</Text>
+      </Pressable>
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <View style={styles.buttonContainer}>
@@ -99,8 +110,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 20,
   },
+  logo: {
+    width: 500,
+    height: 120,
+    alignSelf: "center",
+    marginBottom: 20,
+  },
   title: {
     fontSize: 24,
+    fontWeight: "bold", // ✅ makes it bold
     marginBottom: 20,
     textAlign: "center",
   },
@@ -119,7 +137,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 5,
-    marginBottom: 12,
+    marginBottom: 8,
     paddingHorizontal: 10,
     backgroundColor: "#fff",
   },
@@ -131,6 +149,11 @@ const styles = StyleSheet.create({
   eye: {
     fontSize: 18,
     paddingHorizontal: 5,
+  },
+  forgot: {
+    color: "#0066cc",
+    textAlign: "right",
+    marginBottom: 12,
   },
   error: {
     color: "red",
